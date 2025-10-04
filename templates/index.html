@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robo Speaker 🗣️</title>
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    background: linear-gradient(135deg,#6a11cb,#2575fc);
+    color: white;
+    text-align: center;
+}
+
+h1 { margin-top: 20px; }
+
+textarea {
+    width: 80%;
+    max-width: 500px;
+    height: 100px;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    margin-top: 20px;
+}
+
+select, input[type="range"], button {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-size: 16px;
+}
+
+button#speakBtn {
+    background-color: #ff9800;
+    padding: 15px 25px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+button#speakBtn:hover {
+    background-color: #ffa726;
+}
+
+#speedLabel {
+    margin-left: 10px;
+}
+
+.highlight {
+    background-color: yellow;
+    color: black;
+    padding: 2px;
+    border-radius: 3px;
+    margin: 1px;
+}
+</style>
+</head>
+<body>
+
+<h1>🗣️ Robo Speaker</h1>
+
+<textarea id="textInput" placeholder="Enter text here..."></textarea><br>
+
+<label>Voice: </label>
+<select id="voiceSelect">
+    <option value="male">Male</option>
+    <option value="female">Female</option>
+</select><br>
+
+<label>Speed: </label>
+<input type="range" id="speedRange" min="0.5" max="2" step="0.25" value="1">
+<span id="speedLabel">1x</span><br>
+
+<button id="speakBtn">🔊 Speak</button>
+
+<p id="previewText"></p>
+
+<script>
+let voices = [];
+
+speechSynthesis.onvoiceschanged = () => {
+    voices = speechSynthesis.getVoices();
+};
+
+const speakBtn = document.getElementById('speakBtn');
+const textInput = document.getElementById('textInput');
+const voiceSelect = document.getElementById('voiceSelect');
+const speedRange = document.getElementById('speedRange');
+const speedLabel = document.getElementById('speedLabel');
+const previewText = document.getElementById('previewText');
+
+speedRange.oninput = () => speedLabel.textContent = `${speedRange.value}x`;
+
+function getVoice(gender) {
+    if(gender === 'male'){
+        return voices.find(v => v.name.toLowerCase().includes('male')) || voices[0];
+    } else {
+        return voices.find(v => v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('zira')) || voices[0];
+    }
+}
+
+function speakText(text, gender, rate){
+    if(!text) return alert("Please enter some text!");
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = getVoice(gender);
+    utterance.rate = parseFloat(rate);
+
+    // Optional: Highlight words as they are spoken
+    const words = text.split(' ');
+    previewText.innerHTML = words.join(' ');
+    let index = 0;
+    utterance.onboundary = () => {
+        index++;
+        previewText.innerHTML = words.map((w,i)=> i===index-1? `<span class="highlight">${w}</span>` : w).join(' ');
+    };
+
+    speechSynthesis.speak(utterance);
+}
+
+speakBtn.onclick = () => {
+    const text = textInput.value.trim();
+    const gender = voiceSelect.value;
+    const rate = speedRange.value;
+    speakText(text, gender, rate);
+};
+</script>
+
+</body>
+</html>
